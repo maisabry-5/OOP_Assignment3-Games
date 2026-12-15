@@ -3,11 +3,14 @@
 #include <array>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 class DiamondBoard : public bgf::Board<char> {
+private:
     bool in_diamond(int r, int c) const;
-    bool win_line(char s) const;
+    bool has_line_in_dir(char s, int len, int dr, int dc) const;
+    std::vector<int> get_dirs(char s, int len) const;
 
 public:
     DiamondBoard();
@@ -19,7 +22,6 @@ public:
 
 class DiamondConsoleUI : public bgf::ConsoleUI<char> {
 public:
-    DiamondConsoleUI() : bgf::ConsoleUI<char>(3) {}
     std::array<std::shared_ptr<bgf::Player<char>>, 2> setup_players() override;
     std::optional<bgf::Move<char>> get_human_move(const bgf::Player<char>& player) override;
 };
