@@ -1,6 +1,8 @@
 #include "BoardGame_Framework.h"
 #include "memory_game.h"
 #include "numerical_game.h"
+#include "Misere_Game.h"
+#include "Diamond_Game.h"
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -25,6 +27,24 @@ namespace {
         engine.run();
     }
 
+    void play_misere() {
+        auto board = std::make_shared<MisereBoard>();
+        auto ui = std::make_shared<MisereConsoleUI>();
+        auto players = ui->setup_players();
+
+        bgf::GameEngine<char> engine(board, players, ui);
+        engine.run();
+    }
+
+    void play_diamond() {
+        auto board = std::make_shared<DiamondBoard>();
+        auto ui = std::make_shared<DiamondConsoleUI>();
+        auto players = ui->setup_players();
+
+        bgf::GameEngine<char> engine(board, players, ui);
+        engine.run();
+    }
+
 }
 
 int main() {
@@ -34,6 +54,8 @@ int main() {
                   << "==============================\n"
                   << "1. Memory Tic-Tac-Toe (3x3)\n"
                   << "2. Numerical Tic-Tac-Toe (3x3)\n"
+                  << "5. Misere Tic-Tac-Toe (3x3)\n"
+                  << "6. Diamond Tic-Tac-Toe (5x5)\n"
                   << "0. Exit\n"
                   << "Choose a game: ";
 
@@ -52,6 +74,12 @@ int main() {
                 break;
             case 2:
                 play_numerical();
+                break;
+            case 5:
+                play_misere();
+                break;
+            case 6:
+                play_diamond();
                 break;
             default:
                 std::cout << "Invalid choice. Try again.\n";
