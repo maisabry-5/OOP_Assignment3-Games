@@ -1,4 +1,3 @@
-
 #include "Misere_Game.h"
 #include <cctype>
 #include <iostream>
