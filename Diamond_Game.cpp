@@ -7,7 +7,7 @@ using namespace std;
 using namespace bgf;
 
 namespace {
-    // 0: horizontal, 1: vertical, 2: main diagonal, 3: anti-diagonal
+ 
     const int dir_r[4] = { 0, 1, 1, 1 };
     const int dir_c[4] = { 1, 0, 1, -1 };
 }
