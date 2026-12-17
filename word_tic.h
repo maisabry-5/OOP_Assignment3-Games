@@ -14,25 +14,27 @@ class WordDictionary {
 public:
     static bool load(const std::string& path);
     static bool is_loaded();
-    // true لو الكلمة  موجودة في القاموس
+    // true لو الكلمة موجودة في القاموس
+    // allow_reverse = true معناها نقبل الكلمة مقلوبة كمان
     static bool is_word(const std::string& w);
 };
 
 // ==================== XOBoard ====================
-// لوحة 5x5: كل لاعب بيحط حرف، ولما حرف يكمّل 3 حروف ورا بعض (أفقي/رأسي/قطري)
-// بيكوّنوا كلمة موجودة في القاموس، اللاعب بياخد نقطة. اللعبة 24 حركة.
+// لوحة 3x3: كل لاعب بيحط حرف في خانة فاضية.
+// أول لاعب يكوّن كلمة صحيحة من 3 حروف (أفقي/رأسي/قطري) بيفوز فوراً.
+// لو اللوحة اتملت من غير كلمة صحيحة -> تعادل.
 class XOBoard : public bgf::Board<char> {
 private:
     static constexpr char BLANK = ' ';
-    std::array<int, 2> scores{ 0, 0 };
-    std::vector<int> gain_history;
+    char winner = 0;          // 0 = لسه مفيش فايز، أو PLAYER1_ID / PLAYER2_ID
+    int  winning_move = -1;   // رقم الحركة اللي كوّنت الكلمة (عشان الـ undo)
 
-    int words_through(int x, int y) const;
+    bool has_word_through(int x, int y) const;
 
 public:
-    static constexpr int SIZE = 5;
-    static constexpr int TOTAL_MOVES = 24;     // تفضل خانة واحدة فاضية
-    static constexpr char PLAYER1_ID = '1';    // رموز بتحدد اللاعبين (الحروف بتتحط في الـ Move)
+    static constexpr int SIZE = 3;
+    static constexpr int TOTAL_MOVES = SIZE * SIZE;   // 9 حركات
+    static constexpr char PLAYER1_ID = '1';
     static constexpr char PLAYER2_ID = '2';
 
     XOBoard();
@@ -46,8 +48,8 @@ public:
     std::unique_ptr<bgf::Board<char>> clone() const override;
     std::vector<bgf::Move<char>> get_valid_moves(char symbol) const override;
 
-    int get_score(char player_id) const;
-    int last_gain() const;   // عدد الكلمات اللي اتكونت في آخر حركة
+    char get_winner() const { return winner; }
+    int  moves_left() const { return TOTAL_MOVES - n_moves; }
 };
 
 // ==================== Players ====================

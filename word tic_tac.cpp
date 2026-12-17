@@ -1,4 +1,4 @@
-#include "5x5 tic-tac.h"
+#include "word_tic.h"
 #include <algorithm>
 #include <cctype>
 #include <fstream>
@@ -44,16 +44,16 @@ bool WordDictionary::is_loaded() {
 bool WordDictionary::is_word(const std::string& w) {
     return words().count(w) > 0;
 }
+
 // ==================== XOBoard ====================
 
 XOBoard::XOBoard()
     : bgf::Board<char>(SIZE, SIZE, BLANK) {
 }
 
-// بيعدّ الكلمات المكتملة اللي بتمر بالخانة (x, y)
-int XOBoard::words_through(int x, int y) const {
+// هل في كلمة مكتملة بتمر بالخانة (x, y)؟
+bool XOBoard::has_word_through(int x, int y) const {
     static const int dirs[4][2] = { {0, 1}, {1, 0}, {1, 1}, {1, -1} };
-    int count = 0;
 
     for (const auto& d : dirs) {
         for (int k = 0; k < 3; ++k) {
@@ -70,10 +70,10 @@ int XOBoard::words_through(int x, int y) const {
                 if (c == BLANK) { full = false; break; }
                 w += c;
             }
-            if (full && WordDictionary::is_word(w)) ++count;
+            if (full && WordDictionary::is_word(w)) return true;
         }
     }
-    return count;
+    return false;
 }
 
 bool XOBoard::update_board(const bgf::Move<char>& move) {
@@ -81,15 +81,18 @@ bool XOBoard::update_board(const bgf::Move<char>& move) {
     int y = move.get_y();
     char letter = static_cast<char>(std::toupper(static_cast<unsigned char>(move.get_symbol())));
 
-    if (n_moves >= TOTAL_MOVES || !in_bounds(x, y) || board[x][y] != BLANK ||
-        letter < 'A' || letter > 'Z') {
+    if (winner != 0 || n_moves >= TOTAL_MOVES || !in_bounds(x, y) ||
+        board[x][y] != BLANK || letter < 'A' || letter > 'Z') {
         return false;
     }
 
     board[x][y] = letter;
-    int gain = words_through(x, y);
-    scores[n_moves % 2] += gain;     // اللاعب الأول بيلعب الحركات الزوجية
-    gain_history.push_back(gain);
+
+    // اللاعب الأول بيلعب الحركات الزوجية
+    if (has_word_through(x, y)) {
+        winner = (n_moves % 2 == 0) ? PLAYER1_ID : PLAYER2_ID;
+        winning_move = n_moves;
+    }
     ++n_moves;
     return true;
 }
@@ -98,43 +101,29 @@ bool XOBoard::undo_move(const bgf::Move<char>& move) {
     int x = move.get_x();
     int y = move.get_y();
 
-    if (!in_bounds(x, y) || board[x][y] == BLANK || gain_history.empty()) {
+    if (n_moves == 0 || !in_bounds(x, y) || board[x][y] == BLANK) {
         return false;
     }
 
     --n_moves;
-    scores[n_moves % 2] -= gain_history.back();
-    gain_history.pop_back();
+    if (winning_move == n_moves) {
+        winner = 0;
+        winning_move = -1;
+    }
     board[x][y] = BLANK;
     return true;
 }
 
-int XOBoard::get_score(char player_id) const {
-    return scores[player_id == PLAYER1_ID ? 0 : 1];
-}
-
-int XOBoard::last_gain() const {
-    return gain_history.empty() ? 0 : gain_history.back();
-}
-
-// الفوز بيتحدد بس لما اللعبة تخلص (24 حركة)
 bool XOBoard::is_win(const bgf::Player<char>& player) const {
-    if (n_moves < TOTAL_MOVES) return false;
-    int mine = get_score(player.get_symbol());
-    int other = scores[0] + scores[1] - mine;
-    return mine > other;
+    return winner != 0 && winner == player.get_symbol();
 }
 
 bool XOBoard::is_lose(const bgf::Player<char>& player) const {
-    if (n_moves < TOTAL_MOVES) return false;
-    int mine = get_score(player.get_symbol());
-    int other = scores[0] + scores[1] - mine;
-    return mine < other;
+    return winner != 0 && winner != player.get_symbol();
 }
 
 bool XOBoard::is_draw(const bgf::Player<char>& player) const {
-    if (n_moves < TOTAL_MOVES) return false;
-    return scores[0] == scores[1];
+    return winner == 0 && n_moves >= TOTAL_MOVES;
 }
 
 std::unique_ptr<bgf::Board<char>> XOBoard::clone() const {
@@ -143,16 +132,13 @@ std::unique_ptr<bgf::Board<char>> XOBoard::clone() const {
 
 std::vector<bgf::Move<char>> XOBoard::get_valid_moves(char symbol) const {
     std::vector<bgf::Move<char>> moves;
-    if (n_moves >= TOTAL_MOVES) return moves;
+    if (winner != 0 || n_moves >= TOTAL_MOVES) return moves;
     moves.reserve(rows * columns - n_moves);
 
-    for (int i = 0; i < rows; ++i) {
-        for (int j = 0; j < columns; ++j) {
-            if (board[i][j] == BLANK) {
+    for (int i = 0; i < rows; ++i)
+        for (int j = 0; j < columns; ++j)
+            if (board[i][j] == BLANK)
                 moves.emplace_back(i, j, symbol);
-            }
-        }
-    }
     return moves;
 }
 
@@ -188,8 +174,8 @@ void XOConsoleUI::attach_board(std::shared_ptr<const XOBoard> b) {
 
 bgf::PlayerType XOConsoleUI::prompt_type(const std::string& label) {
     std::cout << "Choose " << label << " type:\n"
-              << "1. Human\n"
-              << "2. Random Computer\n> ";
+        << "1. Human\n"
+        << "2. Random Computer\n> ";
     int choice = 1;
     while (!(std::cin >> choice) || choice < 1 || choice > 2) {
         std::cin.clear();
@@ -212,7 +198,7 @@ std::array<std::shared_ptr<bgf::Player<char>>, 2> XOConsoleUI::setup_players() {
         default:
             return std::make_shared<bgf::Player<char>>(name, id, bgf::PlayerType::HUMAN);
         }
-    };
+        };
 
     return {
         create_player("Player 1", XOBoard::PLAYER1_ID, 0),
@@ -226,7 +212,7 @@ std::optional<bgf::Move<char>> XOConsoleUI::get_human_move(const bgf::Player<cha
     const int MAXC = XOBoard::SIZE - 1;
 
     std::cout << "\n" << player.get_name()
-        << ", enter row, column (0 to " << MAXC << ") and a letter (e.g. 2 3 A): ";
+        << ", enter row, column (0 to " << MAXC << ") and a letter (e.g. 1 2 A): ";
 
     while (!(std::cin >> x >> y >> letter) ||
         x < 0 || x > MAXC || y < 0 || y > MAXC ||
@@ -244,7 +230,6 @@ void XOConsoleUI::display_board_matrix(const std::vector<std::vector<char>>& mat
     bgf::ConsoleUI<char>::display_board_matrix(matrix);
 
     if (board_ref) {
-        std::cout << "Score -> " << names[0] << ": " << board_ref->get_score(XOBoard::PLAYER1_ID)
-            << " | " << names[1] << ": " << board_ref->get_score(XOBoard::PLAYER2_ID) << "\n";
+        std::cout << "Moves left: " << board_ref->moves_left() << "\n";
     }
 }
