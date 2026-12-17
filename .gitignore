@@ -1,5 +1,6 @@
 .vs/
 x64/
+<<<<<<< HEAD
 Debug/
 Release/
 *.exe
@@ -7,3 +8,8 @@ Release/
 *.pdb
 *.ilk
 *.vcxproj.user
+=======
+*.user
+Debug/
+Release/
+>>>>>>> abd202ee9a4475ae40adde29614f0c87969836e2
