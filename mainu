@@ -1,0 +1,110 @@
+#include <iostream>
+#include <limits>
+#include <memory>
+
+#include "BoardGame_Framework.h"
+#include "first_game.h"
+#include "second_game.h"
+#include "numerical_game.h"
+#include "infinity_game.h"
+#include "Diamond_Game.h"
+#include "Misere_Game.h"
+#include "memory_game.h"
+#include "5x5 tic-tac.h"
+
+using namespace std;
+using namespace bgf;
+
+namespace {
+
+template <typename T>
+void run_console_game(shared_ptr<Board<T>> board, shared_ptr<UI<T>> ui) {
+    auto players = ui->setup_players();
+    GameEngine<T> engine(board, players, ui);
+    engine.run();
+}
+
+void run_word_5x5_console() {
+    if (!WordDictionary::is_loaded()) {
+        if (!WordDictionary::load("dic.txt")) {
+            WordDictionary::load("../dic.txt");
+        }
+    }
+
+    auto board = make_shared<XOBoard>();
+    auto ui = make_shared<XOConsoleUI>();
+    ui->attach_board(board);
+
+    auto players = ui->setup_players();
+    GameEngine<char> engine(board, players, ui);
+    engine.run();
+}
+
+void clear_cin() {
+    cin.clear();
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
+
+} // namespace
+
+int main() {
+    while (true) {
+        cout << "\n====================================\n";
+        cout << "      OOP Board Games Suite (8)     \n";
+        cout << "====================================\n";
+        cout << "1. SUS\n";
+        cout << "2. Four-in-a-Row\n";
+        cout << "3. Numerical Tic-Tac-Toe\n";
+        cout << "4. Infinity Tic-Tac-Toe\n";
+        cout << "5. Diamond Tic-Tac-Toe\n";
+        cout << "6. Misere Tic-Tac-Toe\n";
+        cout << "7. Memory Tic-Tac-Toe\n";
+        cout << "8. 5x5 Word Tic-Tac-Toe\n";
+        cout << "0. Exit\n";
+        cout << "Choose a game: ";
+
+        int choice = -1;
+        if (!(cin >> choice)) {
+            clear_cin();
+            cout << "Invalid input. Please enter a number.\n";
+            continue;
+        }
+
+        if (choice == 0) {
+            cout << "Goodbye!\n";
+            break;
+        }
+
+        switch (choice) {
+            case 1:
+                run_console_game<char>(make_shared<SUSBoard>(), make_shared<SUSConsoleUI>());
+                break;
+            case 2:
+                run_console_game<char>(make_shared<FourInARowBoard>(), make_shared<FourInARowConsoleUI>());
+                break;
+            case 3:
+                run_console_game<int>(make_shared<NumericalBoard>(), make_shared<NumericalConsoleUI>());
+                break;
+            case 4:
+                run_console_game<char>(make_shared<InfinityBoard>(), make_shared<InfinityConsoleUI>());
+                break;
+            case 5:
+                run_console_game<char>(make_shared<DiamondBoard>(), make_shared<DiamondConsoleUI>());
+                break;
+            case 6:
+                run_console_game<char>(make_shared<MisereBoard>(), make_shared<MisereConsoleUI>());
+                break;
+            case 7:
+                run_console_game<char>(make_shared<memoryBoard>(), make_shared<memoryConsoleUI>());
+                break;
+            case 8:
+                run_word_5x5_console();
+                break;
+            default:
+                cout << "Invalid choice. Pick 0 to 8.\n";
+                break;
+        }
+    }
+
+    return 0;
+}
