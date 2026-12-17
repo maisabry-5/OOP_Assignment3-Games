@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="pyramid.vcxproj" Id="34278c4c-966b-4dc6-9284-1f2e208f910d" />
+</Solution>
